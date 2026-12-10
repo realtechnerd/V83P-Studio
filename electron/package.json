@@ -2,7 +2,7 @@
   "name": "v83p-studio",
   "productName": "V83P Studio",
   "version": "0.10.0",
-  "description": "Lighting, keys, macros and more for the Inland MK PRO V2",
+  "description": "Lighting, keys, macros and more for V83P keyboards (Inland MK PRO V2, Hinatsusike H83 Pro)",
   "main": "main.js",
   "private": true,
   "scripts": {

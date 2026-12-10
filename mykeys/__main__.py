@@ -159,7 +159,7 @@ def cmd_tray(rgb, a):
 
 
 def main():
-    p = argparse.ArgumentParser(prog="mykeys", description="Inland MK PRO V2 lighting control")
+    p = argparse.ArgumentParser(prog="mykeys", description="V83P keyboard lighting control")
     p.add_argument("-v", "--verbose", action="store_true")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("info")

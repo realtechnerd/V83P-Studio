@@ -1,10 +1,15 @@
 {
-  "_comment": "Keycap colorways for the on-screen keyboard. 'roles' says which keys use the 'mod' and 'accent' keycap colors; every other key uses the base 'cap' colors. 'opaque_legends': light keycaps whose legends don't glow with the LEDs. 'accent' = the app's highlight color for this colorway, per appearance (dark / light).",
+  "_comment": "Keycap colorways for the on-screen keyboard. 'roles' says which keys use the 'mod' and 'accent' keycap colors; every other key uses the base 'cap' colors. 'opaque_legends': true = legends on the light keycaps don't glow with the LEDs; \"all\" = none do (light modifiers too). 'accent' = the app's highlight color for this colorway, per appearance (dark / light). Optional 'badge': the brand text drawn on the case (defaults to the board's name). Optional 'legends': where legends sit on the caps: 'corner' (top left, default), 'center' (top center) or 'side' (printed on the front face). Optional 'labels': legend text per key name; 'legend_case': 'upper' for all-caps legends.",
   "matcha": {
-    "name": "Matcha",
+    "name": "MK PRO V2 Matcha",
     "description": "White keys, black modifiers, lime accents",
+    "badge": "Inland · MK Pro V2",
     "selectable": true,
-    "opaque_legends": true,
+    "opaque_legends": "all",
+    "legends": "center",
+    "labels": {
+      "CAPS": "CapsLock"
+    },
     "roles": {
       "mod": [
         "F5",
@@ -54,7 +59,7 @@
       "mod-top-b": "#1d1e21",
       "mod-side-a": "#17181a",
       "mod-side-b": "#0d0d0e",
-      "mod-legend": "#c5d84f",
+      "mod-legend": "#b0dc45",
       "acc-top-a": "#b0dc45",
       "acc-top-b": "#96c133",
       "acc-side-a": "#84ab2b",
@@ -77,10 +82,16 @@
     }
   },
   "mint": {
-    "name": "Mint",
+    "name": "MK PRO V2 Mint",
     "description": "White keys with mint modifiers and accents",
+    "badge": "Inland · MK Pro V2",
     "selectable": true,
-    "opaque_legends": true,
+    "opaque_legends": "all",
+    "legends": "center",
+    "legend_case": "upper",
+    "labels": {
+      "CAPS": "Caps Lock"
+    },
     "roles": {
       "mod": [
         "F5",
@@ -124,7 +135,7 @@
       "cap-side-a": "#d0d5d5",
       "cap-side-b": "#a8afaf",
       "cap-hi": "rgba(255,255,255,.9)",
-      "legend": "#3aa9ae",
+      "legend": "#6b7378",
       "mod-top-a": "#93e2e5",
       "mod-top-b": "#72d0d4",
       "mod-side-a": "#5dbcc0",
@@ -151,11 +162,90 @@
       }
     }
   },
+  "h83pro": {
+    "name": "Hinatsusike H83 Pro",
+    "description": "White keys, black modifiers, red accents (same board, sold under another brand)",
+    "badge": "Hinatsusike · H83 Pro",
+    "selectable": true,
+    "opaque_legends": false,
+    "legends": "side",
+    "roles": {
+      "mod": [
+        "F5",
+        "F6",
+        "F7",
+        "F8",
+        "DEL",
+        "TAB",
+        "CAPS",
+        "LSHIFT",
+        "RSHIFT",
+        "LCTRL",
+        "WIN",
+        "LALT",
+        "RALT",
+        "FN",
+        "RCTRL",
+        "HOME",
+        "END",
+        "PAGEUP",
+        "PAGEDOWN"
+      ],
+      "accent": [
+        "ESC",
+        "BACKSPACE",
+        "ENTER",
+        "SPACE",
+        "UP",
+        "DOWN",
+        "LEFT",
+        "RIGHT"
+      ]
+    },
+    "vars": {
+      "case-a": "#2a2b2e",
+      "case-b": "#161719",
+      "case-hi": "rgba(255,255,255,.1)",
+      "case-ink": "#8d8f95",
+      "plate": "#0a0a0b",
+      "cap-top-a": "#f7f7f7",
+      "cap-top-b": "#e4e5e6",
+      "cap-side-a": "#d1d3d5",
+      "cap-side-b": "#a9acaf",
+      "cap-hi": "rgba(255,255,255,.9)",
+      "legend": "#4a4d53",
+      "mod-top-a": "#2b2c30",
+      "mod-top-b": "#1d1e21",
+      "mod-side-a": "#17181a",
+      "mod-side-b": "#0d0d0e",
+      "mod-legend": "#e4e4e6",
+      "acc-top-a": "#e2574a",
+      "acc-top-b": "#cf4436",
+      "acc-side-a": "#b23629",
+      "acc-side-b": "#8c281e",
+      "acc-legend": "#4f120c"
+    },
+    "accent": {
+      "dark": {
+        "accent": "#ff8273",
+        "accent-ink": "#2a0703",
+        "accent-soft": "rgba(255,130,115,.12)",
+        "accent-line": "rgba(255,130,115,.45)"
+      },
+      "light": {
+        "accent": "#c8382a",
+        "accent-ink": "#ffffff",
+        "accent-soft": "rgba(200,56,42,.10)",
+        "accent-line": "rgba(200,56,42,.45)"
+      }
+    }
+  },
   "graphite": {
     "name": "Graphite",
     "description": "All-dark keycaps (neutral preview)",
     "selectable": false,
     "opaque_legends": false,
+    "legends": "corner",
     "roles": {
       "mod": [
         "ESC",

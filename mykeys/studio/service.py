@@ -6,6 +6,7 @@ macro names) in config/studio_state.json.
 """
 import json
 import logging
+import re
 import threading
 import time
 
@@ -23,6 +24,8 @@ from ..via import EFFECTS, LightState, RGBMatrix
 
 log = logging.getLogger(__name__)
 from ..boards import current as BOARD
+
+CUSTOM_COLOR_KEYS = ("case", "cap", "legend", "mod", "mod_legend", "acc", "acc_legend")
 
 DONGLE = BOARD.dongle
 
@@ -295,6 +298,10 @@ class KeyboardService:
         with self.lock:
             ui = self.app_state.setdefault("ui", {})
             ui.update({k: v for k, v in prefs.items() if k in ("colorway", "appearance") and isinstance(v, str)})
+            custom = prefs.get("custom_colorway")
+            if isinstance(custom, dict):  # Custom keycap colors: "#rrggbb" per part, plus the preset it started from
+                ui["custom_colorway"] = {k: v for k, v in custom.items() if isinstance(v, str) and (
+                    k == "base" or (k == "legends" and v in ("corner", "center", "side")) or (k == "shine" and v in ("all", "mods", "none")) or (k in CUSTOM_COLOR_KEYS and re.fullmatch(r"#[0-9a-fA-F]{6}", v)))}
             self._save_state()
             return ui
 

@@ -1,7 +1,8 @@
 {
   "id": "inland-mk-pro-v2",
-  "name": "Inland MK PRO V2",
-  "short": "MK PRO V2 · 75%",
+  "name": "V83P",
+  "short": "V83P · 75%",
+  "badge": "V83P",
   "qmk": "inland/v83p",
   "usb": { "vid": "0xFFFE", "pid": "0x001B" },
   "dongle": { "vid": "0x05AC", "pid": "0x024F" },
