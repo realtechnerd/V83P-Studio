@@ -150,7 +150,8 @@ input[type=range]:active::-webkit-slider-thumb { transform: scale(1.15); }
 .stage-bar { position: relative; z-index: 3; display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 6px; }
 .stage-foot { position: relative; z-index: 3; display: flex; justify-content: space-between; color: var(--faint); font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; margin-top: 6px; }
 #lt-selcount { color: var(--text-2); }
-.quick { display: flex; flex-wrap: wrap; gap: 4px; }
+.quick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.quick > .label { margin-right: 6px; }
 .quick button { all: unset; cursor: pointer; padding: 4px 10px; border-radius: 7px; font-size: 12px; color: var(--muted); border: 1px solid transparent; transition: .15s; }
 .quick button:hover { color: var(--text); background: var(--surface-2); border-color: var(--line); }
 
@@ -167,15 +168,34 @@ input[type=range]:active::-webkit-slider-thumb { transform: scale(1.15); }
 .kb .edge i { flex: 1; border-radius: 3px; background: #0006; cursor: pointer; }
 .kb .edge i.sel { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent); }
 
-.key { position: absolute; z-index: 2; cursor: pointer; border-radius: 7px;
-  background: linear-gradient(180deg, var(--cap-side-a), var(--cap-side-b));
-  box-shadow: 0 1px 1px #0009, 0 3px 4px -1px #0008; transition: transform .12s var(--ease); }
+/* Keycaps: .key is the skirt (sides + front face), .top the dished top surface. Sizes are in keyboard units
+   (--u, set by the renderer), not percentages, so a 6.25u spacebar has the same rim as a 1u key. */
+.key { position: absolute; z-index: 2; cursor: pointer; border-radius: calc(var(--u, 56px) * .13);
+  --wall: calc(var(--u, 56px) * .09);
+  background:
+    /* side walls slope away from the light: darkest at the outer edge */
+    linear-gradient(90deg, rgba(0,0,0,.28), rgba(0,0,0,.06) var(--wall), transparent calc(var(--wall) * 1.3),
+      transparent calc(100% - var(--wall) * 1.3), rgba(0,0,0,.06) calc(100% - var(--wall)), rgba(0,0,0,.28)),
+    /* back wall catches the light, front face sits in shade */
+    linear-gradient(180deg, rgba(255,255,255,.16), transparent calc(var(--u, 56px) * .07),
+      transparent calc(100% - var(--u, 56px) * .2), rgba(0,0,0,.14)),
+    linear-gradient(180deg, var(--cap-side-a), var(--cap-side-b));
+  box-shadow: 0 -1px 0 rgba(0,0,0,.3) inset, 0 1px 1px #0009, 0 calc(var(--u, 56px) * .05) calc(var(--u, 56px) * .08) -1px #000a;
+  transition: transform .12s var(--ease); }
 .key.mod { --cap-top-a: var(--mod-top-a); --cap-top-b: var(--mod-top-b); --cap-side-a: var(--mod-side-a); --cap-side-b: var(--mod-side-b); --legend: var(--mod-legend); }
 .key.accent { --cap-top-a: var(--acc-top-a); --cap-top-b: var(--acc-top-b); --cap-side-a: var(--acc-side-a); --cap-side-b: var(--acc-side-b); --legend: var(--acc-legend); }
-.key .top { position: absolute; left: 11%; right: 11%; top: 6%; bottom: 19%; border-radius: 5px;
-  background: radial-gradient(130% 90% at 50% 15%, var(--cap-top-a), var(--cap-top-b));
-  box-shadow: 0 1px 0 var(--cap-hi) inset, 0 -2px 3px rgba(0,0,0,.18) inset; display: flex; padding: 3px 5px; overflow: hidden; }
-.key .lbl { font: 500 10.5px/1.15 var(--sans); color: var(--legend); letter-spacing: -.01em; white-space: pre-line; word-break: break-word; }
+.key .top { position: absolute; left: var(--wall); right: var(--wall); top: calc(var(--u, 56px) * .04);
+  bottom: calc(var(--u, 56px) * .17); border-radius: calc(var(--u, 56px) * .1);
+  background:
+    /* dished top: a soft highlight along the back lip, shade pooling toward the front */
+    radial-gradient(130% 90% at 50% 105%, rgba(0,0,0,.09), transparent 60%),
+    linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 28%),
+    linear-gradient(180deg, var(--cap-top-a), var(--cap-top-b));
+  box-shadow: 0 1px 0 var(--cap-hi) inset, 0 0 0 .5px rgba(255,255,255,.06) inset,
+    0 calc(var(--u, 56px) * -.03) calc(var(--u, 56px) * .05) rgba(0,0,0,.12) inset,
+    0 calc(var(--u, 56px) * .012) calc(var(--u, 56px) * .025) rgba(0,0,0,.35);
+  display: flex; padding: calc(var(--u, 56px) * .05) calc(var(--u, 56px) * .08); overflow: hidden; }
+.key .lbl { font: 500 max(7.5px, calc(var(--u, 56px) * .19))/1.15 var(--sans); color: var(--legend); letter-spacing: -.01em; white-space: pre-line; word-break: break-word; }
 .key.lit { box-shadow: 0 0 7px -1px var(--lit-rim), 0 1px 1px #0009, 0 3px 4px -1px #0008; }
 .key.lit.sel { box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 3px var(--accent), 0 8px 14px -4px #000c; }
 .key.lit .lbl { color: var(--lit, var(--legend)); text-shadow: 0 0 6px var(--lit-glow, transparent); }
@@ -187,13 +207,21 @@ input[type=range]:active::-webkit-slider-thumb { transform: scale(1.15); }
 .key.knob .top::before { content: ""; position: absolute; top: 9%; left: 50%; width: 2px; height: 24%; margin-left: -1px; border-radius: 2px; background: #e6e6ea; opacity: .8; }
 .key.knob .lbl { font-size: 9px; color: #cfd0d4; text-align: center; position: relative; top: 14%; }
 .selbox { position: absolute; border: 1px solid var(--accent); background: var(--accent-soft); pointer-events: none; z-index: 6; border-radius: 4px; }
-.kb-wrap.small .key .lbl { font-size: 8.5px; }
+.legends-upper .key .lbl { text-transform: uppercase; letter-spacing: .02em; }
+.key .lbl.short { font-size: max(8.5px, calc(var(--u, 56px) * .25)); line-height: 1.05; }
+.legends-side .key:not(.knob) .lbl.short { font-size: max(8px, calc(var(--u) * .22)) !important; }
+/* legend placement (colorway "legends"): corner is the default above */
+.legends-center .key:not(.knob):not(.wide) .top { justify-content: center; }
+.legends-center .key:not(.knob):not(.wide) .lbl { text-align: center; }
+.legends-side .key:not(.knob) .top { overflow: visible; bottom: calc(var(--u, 56px) * .27); }  /* taller front face to print on */
+.legends-side .key:not(.knob) .lbl { position: absolute; left: -12%; right: -12%; top: calc(100% + var(--u) * .045); text-align: center;
+  font-size: max(7px, calc(var(--u) * .17)) !important; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: clip; }
 
 /* keycap themes */
 /* keycap colorways: the --case-*, --cap-*, --mod-*, --acc-* variables are set from the board's
    colorways.json at runtime (mykeys/boards/<board>/colorways.json) */
-.opaque-legends .key:not(.mod).lit .lbl { color: var(--legend); text-shadow: none; }
-.opaque-legends .key.mod .top { box-shadow: 0 1px 0 rgba(255,255,255,.07) inset, 0 -2px 3px rgba(0,0,0,.18) inset; }
+.opaque-legends .key:not(.mod).lit .lbl, .opaque-all .key.lit .lbl { color: var(--legend); text-shadow: none; }
+.opaque-legends .key.mod .top { --cap-hi: rgba(255,255,255,.13); }
 
 /* ---------- lighting controls ---------- */
 .color-row { display: flex; gap: 24px; align-items: flex-start; }
@@ -348,6 +376,23 @@ body.electron button, body.electron input, body.electron select, body.electron .
 .stage-foot .label { margin-right: 4px; }
 .preview-caps { display: flex; align-items: center; gap: 8px; opacity: .8; }
 .preview-caps:hover { opacity: 1; }
+/* keycap picker (under the board) */
+.cw-menu { position: relative; }
+.cw-current { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; padding: 5px 10px; font-size: 12px; font-weight: 500;
+  color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 9px; }
+.cw-current:hover { border-color: var(--line-2); }
+.cw-chev { color: var(--muted); font-size: 10px; }
+.cw-sw { display: inline-flex; border-radius: 4px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,.08); flex: none; }
+.cw-sw i { width: 7px; height: 14px; }
+.cw-list { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 20; width: 300px; max-height: 340px; overflow-y: auto; padding: 5px;
+  background: var(--surface-2, var(--bg)); border: 1px solid var(--line-2); border-radius: 12px; box-shadow: 0 16px 40px -8px #000c; display: grid; gap: 2px; }
+.cw-item { all: unset; cursor: pointer; color: var(--text); display: flex; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 8px; }
+.cw-item:hover { background: var(--surface-3); }
+.cw-item.on { background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent-line) inset; }
+.cw-item .cw-sw i { width: 9px; height: 22px; }
+.cw-text { display: grid; gap: 1px; min-width: 0; }
+.cw-text b { font-size: 12.5px; font-weight: 600; color: var(--text); }
+.cw-text small { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .seg.small button { padding: 3px 9px; font-size: 11.5px; }
 .mode-pick { display: flex; align-items: center; gap: 10px; }
 .inline-slider { display: flex; align-items: center; gap: 10px; min-width: 260px; }
@@ -428,6 +473,10 @@ body.offline #mu-enabled + i { opacity: 1; } /* music settings stay editable: th
 .cw-board { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; padding: 10px; border-radius: 10px; }
 .cw-key { height: 30px; border-radius: 5px; font: 500 8.5px/1 var(--sans); font-style: normal; padding: 5px; overflow: hidden; }
 .cw-key.wide { grid-column: span 3; }
+/* Device page: Custom colorway pickers */
+.cw-custom { margin-top: 12px; padding: 12px; border: 1px solid var(--line-2); border-radius: 12px; display: grid; gap: 12px; }
+.cw-pickers { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 14px; }
+.cw-picker { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
 
 /* ---------- light appearance (Device → Appearance). The keyboard stage stays dark on purpose:
    it's a "product shot", and LED glow needs a dark background to be visible. ---------- */

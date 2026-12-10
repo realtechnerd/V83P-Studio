@@ -1,7 +1,7 @@
 <h1 align="center">V83P Studio</h1>
 
 <p align="center">
-  Per-key RGB, Spotify music mode, macros and remapping for the <b>Inland MK PRO V2</b> (V83P) keyboard.<br>
+  Per-key RGB, Spotify music mode, macros and remapping for <b>V83P</b> keyboards: the Inland MK PRO V2 and rebrands like the Hinatsusike H83 Pro.<br>
   A Windows app and custom QMK firmware that keeps 2.4G and Bluetooth working.
 </p>
 
@@ -27,7 +27,7 @@
   the knob does. These are stored on the keyboard, so they work wireless and on any computer.
 - **Profiles.** Save everything and switch with one click, from the tray, or automatically per app.
 - **Firmware wizard.** Install, update or restore firmware from the app: driver, backup, flash and check, step by step.
-- **Looks like your keyboard.** Matcha or Mint keycaps, dark / light / system theme, and a **?** help on every page.
+- **Looks like your keyboard.** MK PRO V2 Matcha, MK PRO V2 Mint or H83 Pro keycaps (or your own custom colors), dark / light / system theme, and a **?** help on every page.
 
 | Lighting | Keys |
 |---|---|
@@ -54,6 +54,7 @@ in `%APPDATA%\V83P Studio`.
 | | |
 |---|---|
 | **Supported** | **Inland MK PRO V2 75%**, **Matcha** and **Mint** colorways (QMK `inland/v83p`, USB ID `FFFE:001B`) |
+| **Also works** | Rebrands built on the same V83P board, e.g. the **Hinatsusike H83 Pro** (has its own colorway). Any other look can be set with **Custom** keycap colors |
 | **With the V83P Studio firmware** | Everything: per-key lighting, music mode, reactions, live preview of your real colors |
 | **With the original firmware** | Effects, brightness, speed, keymap, macros, knob, reactions and profiles. Per-key lighting and music mode are locked until you install the firmware |
 | **Not supported** | Any other keyboard, including other Inland models. For other brands, see [OpenRGB](https://openrgb.org) |

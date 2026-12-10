@@ -151,7 +151,8 @@ const HELP = {
     intro: "Connection, firmware and app settings.",
     sections: [
       ["Look", [
-        "Keyboard colorway: choose Matcha or Mint so the app draws your keyboard correctly and uses matching colors.",
+        "Keyboard colorway: choose MK PRO V2 Matcha, MK PRO V2 Mint or Hinatsusike H83 Pro so the app draws your keyboard correctly and uses matching colors.",
+        "Custom: pick your own case, keycap and legend colors, for rebranded boards or keycap swaps. Start from the preset whose modifier / accent keys match yours. You can also choose where legends sit and whether they shine through with the lighting.",
         "Appearance: dark, light, or follow Windows.",
       ]],
       ["Wired vs wireless", [

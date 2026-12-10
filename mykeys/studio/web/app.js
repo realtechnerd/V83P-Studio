@@ -108,7 +108,7 @@ const stockFw = () => wired() && !!S.state?.firmware && !fwOurs();
    Layered like real hardware: floor (underglow spill) → case → plate with an LED light canvas →
    keycaps (skirt + dished top + legend). LED light shows through the gaps between caps. */
 // Keycap colors come from the board's colorways.json: each colorway lists its "mod" and "accent" keys.
-const CW = { id: null, roles: { mod: new Set(), accent: new Set() } };
+const CW = { id: null, badge: "V83P", labels: {}, roles: { mod: new Set(), accent: new Set() } };
 const ALL_VIEWS = [];
 const capRole = name => CW.roles.accent.has(name) ? "accent" : CW.roles.mod.has(name) ? "mod" : "";
 const mixWhite = (hex, k) => rgb2hex(hex2rgb(hex).map(c => c + (255 - c) * k));
@@ -147,9 +147,9 @@ class KeyboardView {
     this.plate = el("div", { class: "plate" });
     this.glow = el("canvas");
     this.plate.append(this.glow);
-    this.board.append(this.plate, el("div", { class: "badge-logo" }, "Inland · MK Pro V2"));
+    this.board.append(this.plate, el("div", { class: "badge-logo" }, CW.badge));
     for (const cap of this.caps) {
-      const k = el("div", { class: "key" }, el("div", { class: "top" }, el("span", { class: "lbl" })));
+      const k = el("div", { class: "key" + (cap.w >= 1.5 ? " wide" : "") }, el("div", { class: "top" }, el("span", { class: "lbl" })));
       k.addEventListener("mousedown", e => { e.stopPropagation(); this.o.onClick?.(cap, e); });
       this.keys.set(cap, k);
       this.board.append(k);
@@ -189,6 +189,7 @@ class KeyboardView {
     const u = Math.min(this.o.maxUnit || 64, avail / (W + 0.9));
     const pad = u * 0.42, gap = u * 0.07;
     this.unit = u;
+    this.board.style.setProperty("--u", u + "px");  // side-printed legends scale with the key size
     const bw = W * u + pad * 2, bh = H * u + pad * 2;
     Object.assign(this.board.style, { width: bw + "px", height: bh + "px" });
     const pi = pad - u * 0.1;
@@ -197,7 +198,6 @@ class KeyboardView {
     const logo = this.board.querySelector(".badge-logo");
     Object.assign(logo.style, { right: pad + "px", bottom: Math.max(2, pad * 0.12) + "px", fontSize: Math.max(6.5, u * 0.11) + "px" });
     this.centers = new Map();
-    const small = this.o.maxUnit && this.o.maxUnit < 50;
     for (const [cap, k] of this.keys) {
       const knob = cap.name === "KNOB";
       const size = knob ? Math.min(cap.w, cap.h) * u * 0.92 : null;
@@ -205,7 +205,6 @@ class KeyboardView {
       const y = pad + cap.y * u + gap / 2 + (knob ? (cap.h * u - gap - size) / 2 : 0);
       const w = size ?? cap.w * u - gap, h = size ?? cap.h * u - gap;
       Object.assign(k.style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px" });
-      k.querySelector(".lbl").style.fontSize = Math.max(7.5, u * (small ? 0.2 : 0.165)) + "px";
       this.centers.set(cap, [x + w / 2, y + h / 2, w, h]);
     }
     // the floor canvas extends around the case so underglow can spill onto the "desk"
@@ -273,7 +272,9 @@ class KeyboardView {
       const lit = state.split("|")[0];
       k.classList.toggle("lit", lit !== "null" && lit !== "undefined");
       if (c && legends) { k.style.setProperty("--lit", mixWhite(c, 0.45)); k.style.setProperty("--lit-glow", c + "aa"); k.style.setProperty("--lit-rim", c + "66"); }
-      k.querySelector(".lbl").textContent = label;
+      const lbl = k.querySelector(".lbl");
+      lbl.textContent = label;
+      lbl.classList.toggle("short", /^([^a-z]{1,2}|[A-Z]|F\d+)$/.test(label));  // letters, digits, arrows, F-keys: printed bigger
       k.classList.toggle("sel", sel);
       k.classList.toggle("changed", changed);
       k.title = this.o.title?.(cap) || "";
@@ -319,7 +320,7 @@ const PRETTY = { BACKSPACE: "Bksp", LBRACKET: "[", RBRACKET: "]", BACKSLASH: "\\
   LCTRL: "Ctrl", RCTRL: "Ctrl", LALT: "Alt", RALT: "Alt", WIN: "Win", SPACE: "", ENTER: "Enter",
   CAPS: "Caps", PAGEUP: "PgUp", PAGEDOWN: "PgDn", UP: "↑", DOWN: "↓", LEFT: "←", RIGHT: "→", KNOB: "", DEL: "Del",
   ESC: "Esc", TAB: "Tab", HOME: "Home", END: "End", FN: "Fn" };
-const prettyCap = n => (n in PRETTY ? PRETTY[n] : n.length === 1 ? n : n[0] + n.slice(1).toLowerCase());
+const prettyCap = n => CW.labels[n] ?? (n in PRETTY ? PRETTY[n] : n.length === 1 ? n : n[0] + n.slice(1).toLowerCase());  // colorway labels first
 
 /* ---------------- keycode labels ---------------- */
 const MOD_BITS = [["Ctrl", 1], ["Shift", 2], ["Alt", 4], ["Win", 8]];
@@ -1163,7 +1164,7 @@ function initProfiles() {
 function renderDevice() {
   const fw = S.state.firmware;
   const rows = [["Connection", { wired: "Wired (USB cable)", wireless: "Wireless (2.4G dongle) — plug in to edit", disconnected: "Not found" }[S.connection]],
-    ["USB ID", "FFFE:001B (Inland V83P)"], ["Firmware", fw ? `release ${fw.release}` : "—"],
+    ["Board", "V83P 75% (QMK inland/v83p)"], ["USB ID", "FFFE:001B"], ["Firmware", fw ? `release ${fw.release}` : "—"],
     ["Per-key RGB", fw ? (fw.mykeys ? `yes (protocol v${fw.protocol})` : "needs the V83P Studio firmware") : "—"],
     ["LEDs", `${S.state.layout.led_count} (82 keys + ${S.state.layout.edge_leds.length} edge)`], ["Layers", "4 (Windows, Windows Fn, Mac, Mac Fn)"]];
   $("#dv-info").replaceChildren(el("h2", {}, "Keyboard"), el("div", { class: "kv" }, ...rows.flatMap(([k, v]) => [el("div", {}, k), el("div", {}, v)])));
@@ -1468,21 +1469,114 @@ function rangeFill(r) {
   const p = ((r.value - r.min) / (r.max - r.min)) * 100;
   r.style.setProperty("--p", p + "%");
 }
-function colorways() { return S.state.board?.colorways || {}; }
+/* Colorways: the board's presets (colorways.json) plus "Custom", built from a few colors the user picks
+   (saved as the custom_colorway preference). Shading, the app accent and legend glow are derived from them. */
+const CUSTOM_CW = "custom";
+/* Shine-through: which legends glow in their key's LED color. Stored as the colorway's opaque_legends:
+   all keys = false, modifier keys only = true, none (printed legends) = "all". */
+const SHINE = [["all", "All keys", false], ["mods", "Modifier keys only", true], ["none", "None (printed legends)", "all"]];
+const shineOf = opaque => (SHINE.find(([, , o]) => o === opaque) || SHINE[0])[0];
+const LEGEND_PLACES = [["corner", "Top left"], ["center", "Top center"], ["side", "Side (front face)"]];
+function setLegendPlacement(p) {  // where legends sit on the keycaps: corner (default) / center / side
+  for (const [k] of LEGEND_PLACES) document.body.classList.toggle("legends-" + k, k === (p || "corner"));
+}
+const CUSTOM_FIELDS = [["case", "Case"], ["cap", "Keys"], ["legend", "Key legends"], ["mod", "Modifiers"],
+  ["mod_legend", "Modifier legends"], ["acc", "Accents"], ["acc_legend", "Accent legends"]];
+const tint = (hex, k) => k >= 0 ? mixWhite(hex, k) : rgb2hex(hex2rgb(hex).map(c => c * (1 + k)));
+const luma = hex => { const [r, g, b] = hex2rgb(hex); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
+const rgba = (hex, a) => `rgba(${hex2rgb(hex).join(",")},${a})`;
+const solidHex = v => /^#[0-9a-f]{6}$/i.test(v || "") ? v : null;
+function presetColorways() { return S.state.board?.colorways || {}; }
+function customFrom(preset) {  // a preset's colors as custom_colorway fields
+  const v = preset.vars || {};
+  return { base: Object.keys(presetColorways()).find(k => presetColorways()[k] === preset) || null,
+    legends: preset.legends || "corner", shine: shineOf(preset.opaque_legends ?? false), case: v["case-b"], cap: v["cap-top-b"], legend: v.legend, mod: v["mod-top-b"], mod_legend: v["mod-legend"],
+    acc: v["acc-top-b"], acc_legend: v["acc-legend"] };
+}
+function buildCustom(c) {
+  const presets = presetColorways(), base = presets[c.base] || presets[S.state.board?.default_colorway] || Object.values(presets)[0] || {};
+  const seed = customFrom(base), col = k => solidHex(c[k]) || solidHex(seed[k]) || "#808080";
+  const vars = { "case-a": tint(col("case"), 0.08), "case-b": col("case"), "case-hi": "rgba(255,255,255,.1)",
+    "case-ink": luma(col("case")) > 0.5 ? "#55575c" : "#8d8f95", plate: "#0a0a0b",
+    "cap-hi": luma(col("cap")) > 0.6 ? "rgba(255,255,255,.9)" : "rgba(255,255,255,.07)",
+    legend: col("legend"), "mod-legend": col("mod_legend"), "acc-legend": col("acc_legend") };
+  for (const [pre, k] of [["cap", "cap"], ["mod", "mod"], ["acc", "acc"]])
+    Object.assign(vars, { [pre + "-top-a"]: tint(col(k), 0.06), [pre + "-top-b"]: col(k),
+      [pre + "-side-a"]: tint(col(k), -0.15), [pre + "-side-b"]: tint(col(k), -0.32) });
+  const acc = col("acc"), dark = luma(acc) < 0.35 ? mixWhite(acc, 0.4) : acc, light = luma(acc) > 0.55 ? tint(acc, -0.4) : acc;
+  const accent = (a, ink) => ({ accent: a, "accent-ink": ink, "accent-soft": rgba(a, 0.12), "accent-line": rgba(a, 0.45) });
+  return { name: "Custom", description: "Your own keycap colors", selectable: false, badge: base.badge,
+    labels: base.labels, legend_case: base.legend_case,
+    legends: LEGEND_PLACES.some(([p]) => p === c.legends) ? c.legends : base.legends || "corner",
+    opaque_legends: (SHINE.find(([id]) => id === c.shine) || SHINE.find(([id]) => id === shineOf(base.opaque_legends ?? false)))[2],
+    roles: base.roles || {}, vars,
+    accent: { dark: accent(dark, luma(dark) > 0.5 ? "#111111" : "#ffffff"), light: accent(light, luma(light) > 0.6 ? "#111111" : "#ffffff") } };
+}
+function customColors() {
+  const saved = loadPref("custom_colorway");
+  if (saved && typeof saved === "object") return saved;
+  const presets = presetColorways();  // not set up yet: start from the colorway in use
+  return customFrom(presets[CW.id] || presets[S.state.board?.default_colorway] || Object.values(presets)[0] || {});
+}
+function colorways() { return { ...presetColorways(), [CUSTOM_CW]: buildCustom(customColors()) }; }
 function applyColorway(id) {
+  const presets = presetColorways();
+  if (id === CUSTOM_CW && CW.id && CW.id !== CUSTOM_CW && presets[CW.id] && !loadPref("custom_colorway"))
+    savePref("custom_colorway", customFrom(presets[CW.id]));  // first time: start from the colorway in use
   const all = colorways(), cw = all[id] || all[S.state.board?.default_colorway] || Object.values(all)[0];
   if (!cw) return;
   CW.id = all[id] ? id : Object.keys(all).find(k => all[k] === cw);
   CW.roles = { mod: new Set(cw.roles?.mod || []), accent: new Set(cw.roles?.accent || []) };
+  CW.badge = cw.badge || S.state.board?.badge || S.state.board?.name || CW.badge;  // brand text on the case
+  CW.labels = cw.labels || {};  // per-colorway legend text (e.g. "CapsLock" vs "Caps Lock")
+  document.body.classList.toggle("legends-upper", cw.legend_case === "upper");
+  ALL_VIEWS.forEach(v => { const b = v.board?.querySelector(".badge-logo"); if (b) b.textContent = CW.badge; });
   for (const [k, v] of Object.entries(cw.vars || {})) document.body.style.setProperty("--" + k, v);
   const accent = cw.accent?.[resolvedAppearance()] || cw.accent?.dark || {};  // the app's highlight color
   for (const [k, v] of Object.entries(accent)) document.body.style.setProperty("--" + k, v);
   document.body.classList.toggle("opaque-legends", !!cw.opaque_legends);
+  document.body.classList.toggle("opaque-all", cw.opaque_legends === "all");  // light modifier caps: no shine-through
+  setLegendPlacement(cw.legends);
   ALL_VIEWS.forEach(v => { v.classify(); v.cache?.clear(); v.update(); });
-  $$("#cap-theme button").forEach(b => b.classList.toggle("on", b.dataset.theme === CW.id));
+  renderCapTheme();
   const sel = $("#dv-colorway");
   if (sel) sel.value = CW.id;
+  renderCustomColors();
   savePref("colorway", CW.id);
+}
+/* Device page: the color pickers for the Custom colorway (shown only while it's selected). */
+function renderCustomColors() {
+  const box = $("#dv-custom-colors");
+  if (!box) return;
+  box.classList.toggle("hidden", CW.id !== CUSTOM_CW);
+  if (CW.id !== CUSTOM_CW) return;
+  const c = customColors(), presets = presetColorways();
+  const save = next => { savePref("custom_colorway", next); applyColorway(CUSTOM_CW); };
+  const from = el("select", { onchange: e => { if (presets[e.target.value]) save(customFrom(presets[e.target.value])); } },
+    ...Object.entries(presets).map(([id, cw]) => el("option", { value: id, selected: id === c.base }, cw.name)));
+  const place = el("select", { onchange: e => save({ ...c, legends: e.target.value }) },
+    ...LEGEND_PLACES.map(([id, name]) => el("option", { value: id, selected: id === buildCustom(c).legends }, name)));
+  const shine = el("select", { onchange: e => save({ ...c, shine: e.target.value }) },
+    ...SHINE.map(([id, name, o]) => el("option", { value: id, selected: o === buildCustom(c).opaque_legends }, name)));
+  setKids(box,
+    el("div", { class: "setting" }, el("div", {}, "Shine-through legends", el("small", {}, "Which legends glow in the color of the lighting, like see-through keycap letters.")), shine),
+    el("div", { class: "setting" }, el("div", {}, "Legend placement", el("small", {}, "Where the letters are printed on your keycaps.")), place),
+    el("div", { class: "setting" }, el("div", {}, "Start from", el("small", {}, "Copies a preset's colors and which keys are modifiers / accents.")), from),
+    el("div", { class: "cw-pickers" }, ...CUSTOM_FIELDS.map(([k, label]) => {
+      const inp = el("input", { type: "color", value: solidHex(c[k]) || "#808080" });
+      inp.oninput = e => { c[k] = e.target.value; (S.state.ui ||= {}).custom_colorway = c; applyColorwayLive(); };
+      inp.onchange = e => save({ ...c, [k]: e.target.value });
+      return el("label", { class: "cw-picker" }, inp, el("span", {}, label));
+    })));
+}
+/* While a picker is being dragged: repaint without rebuilding the pickers (that would close the color dialog). */
+function applyColorwayLive() {
+  const cw = buildCustom(customColors());
+  for (const [k, v] of Object.entries(cw.vars)) document.body.style.setProperty("--" + k, v);
+  for (const [k, v] of Object.entries(cw.accent[resolvedAppearance()])) document.body.style.setProperty("--" + k, v);
+  document.body.classList.toggle("opaque-legends", !!cw.opaque_legends);
+  document.body.classList.toggle("opaque-all", cw.opaque_legends === "all");
+  ALL_VIEWS.forEach(v => { v.cache?.clear(); v.update(); });
 }
 /* Preferences are kept by the backend (studio_state.json): the window's address has a new port each launch,
    and browser storage is per address, so it would forget them. localStorage only migrates older choices. */
@@ -1492,7 +1586,7 @@ function loadPref(k) {
   return v || null;
 }
 function savePref(k, v) {
-  if ((S.state.ui ||= {})[k] === v) return;
+  if ((S.state.ui ||= {})[k] === v && typeof v !== "object") return;
   S.state.ui[k] = v;
   api("/api/prefs", { [k]: v }).catch(() => {});
 }
@@ -1514,24 +1608,46 @@ function initAppearance() {
   $$("#dv-appearance button").forEach(b => b.onclick = () => applyAppearance(b.dataset.mode));
   applyAppearance();
 }
+/* Keycap picker under the board: one button showing the current colorway; it opens a list of all of them
+   (stays compact however many presets a board has). */
+const cwSwatch = cw => el("span", { class: "cw-sw" }, ...["cap-top-b", "mod-top-b", "acc-top-b"].map(k => el("i", { style: `background:${cw.vars?.[k] || "#888"}` })));
+function renderCapTheme() {
+  const host = $("#cap-theme");
+  if (!host) return;
+  const all = colorways(), cur = all[CW.id] || {};
+  const list = el("div", { class: "cw-list hidden", role: "listbox" },
+    ...Object.entries(all).map(([id, cw]) => el("button", { class: "cw-item" + (id === CW.id ? " on" : ""), role: "option", "data-theme": id,
+      onclick: () => { close(); applyColorway(id); } },
+      cwSwatch(cw), el("span", { class: "cw-text" }, el("b", {}, cw.name), el("small", {}, id === CUSTOM_CW ? "Your own colors: edit them on the Device page" : cw.description || "")))));
+  const outside = e => { if (!host.contains(e.target)) close(); };
+  const esc = e => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+  const listen = on => {
+    const f = on ? "addEventListener" : "removeEventListener";
+    document[f]("mousedown", outside, true);
+    document[f]("keydown", esc, true);
+  };
+  function close() { list.classList.add("hidden"); listen(false); }
+  const btn = el("button", { class: "cw-current", "aria-haspopup": "listbox", onclick: () => {
+    if (!list.classList.contains("hidden")) return close();
+    list.classList.remove("hidden");
+    listen(true);
+  } }, cwSwatch(cur), el("span", {}, cur.name || "Keycaps"), el("span", { class: "cw-chev" }, "\u25BE"));
+  host.replaceChildren(btn, list);
+}
 function initTheme() {
-  const all = colorways();
-  // switch under the board: every colorway in the board definition
-  $("#cap-theme").replaceChildren(...Object.entries(all).map(([id, cw]) =>
-    el("button", { "data-theme": id, onclick: () => applyColorway(id) }, cw.name)));
   let chosen = null;
   chosen = loadPref("colorway");
   applyColorway(chosen || S.state.board?.default_colorway);
   if (!chosen) pickColorway();   // first run: ask which keyboard they have
 }
-/* First run: "Which MK PRO V2 do you have?" with a little keycap sample of each colorway. */
+/* First run: "Which keyboard do you have?" with a little keycap sample of each colorway. */
 function pickColorway() {
   const all = colorways(), board = S.state.board || {};
   const sample = ["ESC", "F1", "F5", "1", "Q", "W", "TAB", "CAPS", "ENTER", "LSHIFT", "SPACE", "UP"];
   const close = openModal((card, close) => {
     card.classList.add("cw-modal");
-    card.append(el("div", { class: "eyebrow mono" }, "Welcome"), el("h2", { class: "cw-title" }, `Which ${board.name || "keyboard"} do you have?`),
-      el("p", { class: "hint" }, "The app draws your keyboard in its real colors. You can change this later on the Device page."));
+    card.append(el("div", { class: "eyebrow mono" }, "Welcome"), el("h2", { class: "cw-title" }, "Which keyboard do you have?"),
+      el("p", { class: "hint" }, `These all use the ${board.name || "same"} board. The app draws your keyboard in its real colors. You can change this later on the Device page, or pick your own colors there.`));
     const grid = el("div", { class: "cw-grid" });
     for (const [id, cw] of Object.entries(all)) {
       if (cw.selectable === false) continue;
@@ -1570,7 +1686,7 @@ function setStatus() {
         : "The keyboard is in flash mode. Unplug the cable and plug it back in to start it normally.")
       : c === "wireless"
       ? "The keyboard is on wireless, so greyed-out options are unavailable. Set the switch to wired and plug in the cable to change them. Saved settings keep working wirelessly."
-      : `Keyboard not found, so greyed-out options are unavailable. Plug it in with the cable and set the switch to wired. V83P Studio supports the ${S.state?.board?.name || "Inland MK PRO V2"} (${Object.values(colorways()).filter(c => c.selectable !== false).map(c => c.name).join(" / ") || "Matcha / Mint"}).`;
+      : `Keyboard not found, so greyed-out options are unavailable. Plug it in with the cable and set the switch to wired. V83P Studio supports keyboards built on the V83P board (${Object.values(colorways()).filter(c => c.selectable !== false).map(c => c.name).join(" / ") || "MK PRO V2 Matcha / Mint"}).`;
   }
 }
 async function refreshAll(force) {
