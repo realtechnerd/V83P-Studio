@@ -181,6 +181,7 @@ class KeyboardView {
       k.classList.remove("mod", "accent");
       if (cap.name === "KNOB") k.classList.add("knob");
       else if (capRole(cap.name)) k.classList.add(capRole(cap.name));
+      if (cap.name !== "KNOB") paintKey(k, keyColors()[cap.name], cap);
     }
   }
   layout() {
@@ -264,14 +265,15 @@ class KeyboardView {
     if (legends) this.lastDom = now;
     caps.forEach((cap, n) => {
       const k = this.keys.get(cap), c = colors[n];
-      const label = this.o.label ? this.o.label(cap) : prettyCap(cap.name);
+      const label = this.o.label ? this.o.label(cap) : capLegend(cap);
       const sel = !!this.o.isSel?.(cap), changed = !!this.o.changed?.(cap);
-      const state = `${legends ? c : this.cache.get(k)?.split("|")[0]}|${label}|${sel}|${changed}`;
+      const live = legends || !this.cache.has(k);  // a key just repainted (cache cleared) always gets its light again
+      const state = `${live ? c : this.cache.get(k).split("|")[0]}|${label}|${sel}|${changed}`;
       if (this.cache.get(k) === state) return;
       this.cache.set(k, state);
       const lit = state.split("|")[0];
       k.classList.toggle("lit", lit !== "null" && lit !== "undefined");
-      if (c && legends) { k.style.setProperty("--lit", mixWhite(c, 0.45)); k.style.setProperty("--lit-glow", c + "aa"); k.style.setProperty("--lit-rim", c + "66"); }
+      if (c && live) { k.style.setProperty("--lit", mixWhite(c, 0.45)); k.style.setProperty("--lit-glow", c + "aa"); k.style.setProperty("--lit-rim", c + "66"); }
       const lbl = k.querySelector(".lbl");
       lbl.textContent = label;
       lbl.classList.toggle("short", /^([^a-z]{1,2}|[A-Z]|F\d+)$/.test(label));  // letters, digits, arrows, F-keys: printed bigger
@@ -560,7 +562,7 @@ function initLighting() {
     color: cap => cap.led == null ? null : liveColor(cap.led, previewMs),
     edgeColor: i => liveColor(i, previewMs),
     isSel: cap => LT.sel.has(cap.led), isEdgeSel: i => LT.sel.has(i),
-    label: cap => prettyCap(cap.name),
+    label: capLegend,
     onClick: (cap, e) => { if (cap.led == null) return; toggleSel([cap.led], e.shiftKey || e.ctrlKey); },
     onEdge: (i, e) => toggleSel([i], e.shiftKey || e.ctrlKey),
     boxSelect: (caps, add) => toggleSel(caps.map(c => c.led).filter(x => x != null), add, true),
@@ -869,7 +871,7 @@ function initMacros() {
   $("#mc-layer").onchange = e => { MC.assignLayer = +e.target.value; MC.view.update(); };
   MC.view = new KeyboardView($("#mc-kb"), {
     maxUnit: 40,
-    label: cap => S.keymap ? kcLabel(S.keymap[MC.assignLayer][cap.row][cap.col], true) : prettyCap(cap.name),
+    label: cap => S.keymap ? kcLabel(S.keymap[MC.assignLayer][cap.row][cap.col], true) : capLegend(cap),
     isSel: cap => S.keymap && S.keymap[MC.assignLayer][cap.row][cap.col] === 0x7700 + MC.slot,
     onClick: async cap => {
       if (!S.keymap) return toast("Plug in the keyboard (wired) to assign macros", true);
@@ -1179,6 +1181,7 @@ function renderDevice() {
 }
 function initDevice() {
   const sel = $("#dv-colorway");
+  $("#dv-cw-go-custom").onclick = () => applyColorway(CUSTOM_CW);
   if (sel) {
     sel.replaceChildren(...Object.entries(colorways()).map(([id, cw]) => el("option", { value: id }, cw.name)));
     sel.value = CW.id;
@@ -1390,7 +1393,7 @@ const MU_STATUS = { idle: ["Off", ""], playing: ["Listening to Spotify", "playin
 
 function initMusic() {
   MU.view = new KeyboardView($("#mu-kb"), { edge: true, color: cap => cap.led == null ? null : MU.frame[cap.led] || null,
-    edgeColor: i => MU.frame[i] || null, label: cap => prettyCap(cap.name) });
+    edgeColor: i => MU.frame[i] || null, label: capLegend });
   MU.send = throttle(changes => safe(() => api("/api/music", changes)).then(c => { if (c) { MU.cfg = c; renderMusicStatus(); } }), 150);
   $("#mu-enabled").onchange = e => setMusic({ enabled: e.target.checked });
   $("#mu-vu").onchange = e => setMusic({ underglow_vu: e.target.checked });
@@ -1480,8 +1483,6 @@ const LEGEND_PLACES = [["corner", "Top left"], ["center", "Top center"], ["side"
 function setLegendPlacement(p) {  // where legends sit on the keycaps: corner (default) / center / side
   for (const [k] of LEGEND_PLACES) document.body.classList.toggle("legends-" + k, k === (p || "corner"));
 }
-const CUSTOM_FIELDS = [["case", "Case"], ["cap", "Keys"], ["legend", "Key legends"], ["mod", "Modifiers"],
-  ["mod_legend", "Modifier legends"], ["acc", "Accents"], ["acc_legend", "Accent legends"]];
 const tint = (hex, k) => k >= 0 ? mixWhite(hex, k) : rgb2hex(hex2rgb(hex).map(c => c * (1 + k)));
 const luma = hex => { const [r, g, b] = hex2rgb(hex); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
 const rgba = (hex, a) => `rgba(${hex2rgb(hex).join(",")},${a})`;
@@ -1493,6 +1494,14 @@ function customFrom(preset) {  // a preset's colors as custom_colorway fields
     legends: preset.legends || "corner", shine: shineOf(preset.opaque_legends ?? false), case: v["case-b"], cap: v["cap-top-b"], legend: v.legend, mod: v["mod-top-b"], mod_legend: v["mod-legend"],
     acc: v["acc-top-b"], acc_legend: v["acc-legend"] };
 }
+/* The app accent follows the accent keys as painted: when most of the preset's accent keys share one keycap color
+   of the user's, that's the accent; otherwise the preset's accent color. */
+function paintedAccent(c, base) {
+  const names = base.roles?.accent || [], counts = {};
+  for (const n of names) { const hex = solidHex(c.keys?.[n]?.cap)?.toLowerCase(); if (hex) counts[hex] = (counts[hex] || 0) + 1; }
+  const [top, n] = Object.entries(counts).sort((a, b) => b[1] - a[1])[0] || [];
+  return top && n > names.length / 2 ? top : null;
+}
 function buildCustom(c) {
   const presets = presetColorways(), base = presets[c.base] || presets[S.state.board?.default_colorway] || Object.values(presets)[0] || {};
   const seed = customFrom(base), col = k => solidHex(c[k]) || solidHex(seed[k]) || "#808080";
@@ -1503,13 +1512,13 @@ function buildCustom(c) {
   for (const [pre, k] of [["cap", "cap"], ["mod", "mod"], ["acc", "acc"]])
     Object.assign(vars, { [pre + "-top-a"]: tint(col(k), 0.06), [pre + "-top-b"]: col(k),
       [pre + "-side-a"]: tint(col(k), -0.15), [pre + "-side-b"]: tint(col(k), -0.32) });
-  const acc = col("acc"), dark = luma(acc) < 0.35 ? mixWhite(acc, 0.4) : acc, light = luma(acc) > 0.55 ? tint(acc, -0.4) : acc;
+  const acc = paintedAccent(c, base) || col("acc"), dark = luma(acc) < 0.35 ? mixWhite(acc, 0.4) : acc, light = luma(acc) > 0.55 ? tint(acc, -0.4) : acc;
   const accent = (a, ink) => ({ accent: a, "accent-ink": ink, "accent-soft": rgba(a, 0.12), "accent-line": rgba(a, 0.45) });
   return { name: "Custom", description: "Your own keycap colors", selectable: false, badge: base.badge,
     labels: base.labels, legend_case: base.legend_case,
     legends: LEGEND_PLACES.some(([p]) => p === c.legends) ? c.legends : base.legends || "corner",
     opaque_legends: (SHINE.find(([id]) => id === c.shine) || SHINE.find(([id]) => id === shineOf(base.opaque_legends ?? false)))[2],
-    roles: base.roles || {}, vars,
+    roles: base.roles || {}, vars, swatch: [col("cap"), col("mod"), acc],  // menu swatch: shows the painted accent
     accent: { dark: accent(dark, luma(dark) > 0.5 ? "#111111" : "#ffffff"), light: accent(light, luma(light) > 0.6 ? "#111111" : "#ffffff") } };
 }
 function customColors() {
@@ -1528,7 +1537,9 @@ function applyColorway(id) {
   CW.id = all[id] ? id : Object.keys(all).find(k => all[k] === cw);
   CW.roles = { mod: new Set(cw.roles?.mod || []), accent: new Set(cw.roles?.accent || []) };
   CW.badge = cw.badge || S.state.board?.badge || S.state.board?.name || CW.badge;  // brand text on the case
-  CW.labels = cw.labels || {};  // per-colorway legend text (e.g. "CapsLock" vs "Caps Lock")
+  CW.labels = cw.labels || {};
+  CW.legends = cw.legends || "corner";
+  CW.opaque = cw.opaque_legends ?? false;  // default shine-through: false = all keys, true = modifiers only, "all" = none  // default legend placement (keys can override it in Custom)  // per-colorway legend text (e.g. "CapsLock" vs "Caps Lock")
   document.body.classList.toggle("legends-upper", cw.legend_case === "upper");
   ALL_VIEWS.forEach(v => { const b = v.board?.querySelector(".badge-logo"); if (b) b.textContent = CW.badge; });
   for (const [k, v] of Object.entries(cw.vars || {})) document.body.style.setProperty("--" + k, v);
@@ -1544,30 +1555,162 @@ function applyColorway(id) {
   renderCustomColors();
   savePref("colorway", CW.id);
 }
+/* Individual key colors (e.g. a blue WASD), part of the Custom colorway: custom_colorway.keys =
+   {key name: {cap: "#rrggbb", legend: "#rrggbb", shine: "on" | "off"}}, every part optional. */
+const PAINT_VARS = ["cap-top-a", "cap-top-b", "cap-side-a", "cap-side-b", "cap-hi", "legend", "lsz"];
+/* Per-key look options (Custom colorway → Individual keys). "" = like the rest of the keyboard. */
+const KEY_PLACES = [["", "Default"], ["corner", "Top left"], ["center", "Top center"], ["middle", "Centered"], ["side", "Side (front face)"]];
+const KEY_SIZES = [["", "Default (Normal)"], ["small", "Small"], ["large", "Large"], ["none", "None (blank keycap)"]];
+const KEY_MATERIALS = [["", "Default (Solid)"], ["translucent", "Translucent (lights up)"], ["pudding", "Pudding (lit skirt)"]];
+const KEY_SHINE = [["", "Default"], ["on", "Shine-through"], ["off", "Printed (no glow)"]];
+const LSZ = { small: 0.78, large: 1.3 };
+function keyColors() { const v = CW.id === CUSTOM_CW ? customColors().keys : null; return v && typeof v === "object" ? v : {}; }
+const capLegend = cap => { const t = keyColors()[cap.name]?.text; return typeof t === "string" && t ? t : prettyCap(cap.name); };
+/* What a key gets from the Start from preset when it has no setting of its own ("Default (…)" in the editor). */
+const defaultPlace = cap => CW.legends === "center" && cap.w >= 1.5 ? "corner" : CW.legends || "corner";  // wide keys stay top left
+const defaultShine = name => CW.opaque === "all" ? "off" : CW.opaque && !CW.roles.mod.has(name) ? "off" : "on";
+function paintKey(k, c, cap) {
+  for (const v of PAINT_VARS) k.style.removeProperty("--" + v);
+  const capHex = solidHex(c?.cap), legend = solidHex(c?.legend);
+  if (capHex) {
+    const vars = { "cap-top-a": tint(capHex, 0.06), "cap-top-b": capHex, "cap-side-a": tint(capHex, -0.15), "cap-side-b": tint(capHex, -0.32),
+      "cap-hi": luma(capHex) > 0.6 ? "rgba(255,255,255,.9)" : "rgba(255,255,255,.07)" };
+    for (const [n, v] of Object.entries(vars)) k.style.setProperty("--" + n, v);
+  }
+  if (legend) k.style.setProperty("--legend", legend);
+  if (LSZ[c?.size]) k.style.setProperty("--lsz", LSZ[c.size]);
+  k.classList.toggle("lg-none", c?.size === "none");    // blank keycap
+  k.classList.toggle("shine-on", c?.shine === "on");    // legend glows with the key's light
+  k.classList.toggle("shine-off", c?.shine === "off");  // printed legend: no glow
+  for (const [m] of KEY_MATERIALS.slice(1)) k.classList.toggle("mat-" + m, c?.material === m);
+  // legend placement: the key's own, else the colorway's (whose "top center" leaves wide keys top left, like real caps)
+  const place = c?.place || defaultPlace(cap);
+  for (const [p] of KEY_PLACES.slice(1)) k.classList.toggle("pl-" + p, p === place);
+}
+const repaintKeys = () => ALL_VIEWS.forEach(v => { v.classify(); v.cache?.clear(); v.update(); });
+/* Device page: pick keys on a small keyboard, then set how they look: keycap color and material, legend color,
+   text, placement, size and glow. Drawn with the keyboard's current lighting so glow and translucency show. */
+const KC = { sel: new Set(), view: null };
+const KC_GROUPS = [  // quick selections: whole groups, so the editor also does what the old Keys / Modifiers / Accents colors did
+  ["All", () => S.state.layout.caps.map(c => c.name).filter(n => n !== "KNOB")],
+  ["Letters", () => S.state.layout.caps.map(c => c.name).filter(n => /^[A-Z]$/.test(n))],
+  ["Numbers", () => S.state.layout.caps.map(c => c.name).filter(n => /^[0-9]$/.test(n))],
+  ["Modifiers", () => [...CW.roles.mod]], ["Accents", () => [...CW.roles.accent]],
+  ["WASD", () => ["W", "A", "S", "D"]], ["Arrows", () => ["UP", "DOWN", "LEFT", "RIGHT"]],
+  ["F-row", () => ["F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12"]]];
+function initKeyColors() {
+  const box = $("#dv-key-colors");
+  if (!box) return;
+  const options = list => list.map(([v, t]) => el("option", { value: v }, t));
+  const capIn = el("input", { type: "color" }), legIn = el("input", { type: "color" });
+  const matIn = el("select", {}, ...options(KEY_MATERIALS)), placeIn = el("select", {}, ...options(KEY_PLACES));
+  const sizeIn = el("select", {}, ...options(KEY_SIZES)), shineIn = el("select", {}, ...options(KEY_SHINE));
+  const textIn = el("input", { type: "text", class: "kc-text", maxlength: 12, spellcheck: "false", placeholder: "Default" });
+  const inputs = [capIn, legIn, matIn, placeIn, sizeIn, shineIn, textIn];
+  const caseIn = el("input", { type: "color" });  // the case isn't a key: always editable
+  const setCase = (v, save) => {
+    const cw = { ...customColors(), case: v };
+    (S.state.ui ||= {}).custom_colorway = cw;
+    if (save) savePref("custom_colorway", cw);
+    applyColorwayLive();
+  };
+  caseIn.oninput = e => setCase(e.target.value, false); caseIn.onchange = e => setCase(e.target.value, true);
+  const count = el("span", { class: "muted kc-count" });
+  const keyEl = name => [...KC.view.keys].find(([c]) => c.name === name)?.[1];  // by name: the layout is reloaded on refresh
+  const current = name => {  // what a key looks like now (its own colors, else the colorway's)
+    const k = keyEl(name), cs = k && getComputedStyle(k);
+    return { cap: solidHex(keyColors()[name]?.cap) || solidHex(cs?.getPropertyValue("--cap-top-b").trim()) || "#808080",
+      legend: solidHex(keyColors()[name]?.legend) || solidHex(cs?.getPropertyValue("--legend").trim()) || "#333333" };
+  };
+  const sync = () => {
+    const n = KC.sel.size, first = [...KC.sel][0], own = keyColors()[first] || {};
+    count.textContent = n ? `${n} key${n > 1 ? "s" : ""} selected` : "Select keys to change them";
+    for (const i of inputs) i.disabled = !n;
+    if (first) {
+      const c = current(first);
+      Object.assign(capIn, { value: c.cap }); legIn.value = c.legend;
+      matIn.value = own.material || ""; placeIn.value = own.place || ""; sizeIn.value = own.size || ""; shineIn.value = own.shine || "";
+      textIn.value = own.text || ""; textIn.placeholder = n === 1 ? prettyCap(first) || "(none)" : "Default";
+      // name the preset's value in "Default (…)", or "varies" when the selected keys' defaults differ
+      const sel = S.state.layout.caps.filter(c => KC.sel.has(c.name)), named = (list, v) => list.find(([id]) => id === v)?.[1].replace(/ \(.*\)$/, "");  // "Printed (no glow)" → "Printed"
+      const one = vals => new Set(vals).size === 1 ? vals[0] : null;
+      const p = one(sel.map(defaultPlace)), g = one(sel.map(c => defaultShine(c.name)));
+      placeIn.options[0].textContent = `Default (${p ? named(KEY_PLACES, p) : "varies"})`;
+      shineIn.options[0].textContent = `Default (${g ? named(KEY_SHINE, g) : "varies"})`;
+    } else textIn.value = "";
+    caseIn.value = buildCustom(customColors()).vars["case-b"];
+    KC.view.update();
+  };
+  KC.sync = sync;
+  const select = (names, add) => {
+    if (!add) KC.sel.clear();
+    const all = add && names.length && names.every(n => KC.sel.has(n));
+    for (const n of names) all ? KC.sel.delete(n) : KC.sel.add(n);
+    sync();
+  };
+  const store = (next, save) => {  // keys live in the Custom colorway
+    const cw = { ...customColors(), keys: next };
+    (S.state.ui ||= {}).custom_colorway = cw;
+    if (save) savePref("custom_colorway", cw);
+    applyColorwayLive();  // the app accent may follow the keys just painted
+    repaintKeys();
+  };
+  const set = (part, value, save) => {  // change the selected keys (an empty value goes back to the rest)
+    const next = { ...keyColors() };
+    for (const n of KC.sel) {
+      const c = { ...next[n], [part]: value };
+      if (!value) delete c[part];
+      if (Object.keys(c).length) next[n] = c; else delete next[n];
+    }
+    store(next, save);
+  };
+  const reset = names => {
+    const next = { ...keyColors() };
+    for (const n of names) delete next[n];
+    store(next, true); sync();
+  };
+  for (const [inp, part] of [[capIn, "cap"], [legIn, "legend"], [textIn, "text"]]) {
+    inp.oninput = e => set(part, part === "text" ? e.target.value.trim() : e.target.value, false);
+    inp.onchange = e => set(part, part === "text" ? e.target.value.trim() : e.target.value, true);
+  }
+  for (const [inp, part] of [[matIn, "material"], [placeIn, "place"], [sizeIn, "size"], [shineIn, "shine"]])
+    inp.onchange = e => set(part, e.target.value, true);
+  const field = (label, ...kids) => el("label", { class: "kc-field" }, el("span", {}, label), ...kids);
+  const kb = el("div", { class: "kb-wrap small kc-kb" });
+  setKids(box,
+    el("div", { class: "setting" }, el("div", {}, "Individual keys", el("small", {}, "Click keys (Shift / Ctrl to add, or drag a box) or pick a group, then set how they look: colors, translucent caps, legend text, placement, size and glow.")),
+      el("div", { class: "kc-quick" }, ...KC_GROUPS.map(([label, names]) => el("button", { class: "btn small", onclick: e => select(names(), e.shiftKey || e.ctrlKey) }, label)))),
+    kb,
+    el("div", { class: "kc-controls" },
+      el("div", { class: "kc-row" }, el("b", {}, "Keycap"), field("Color", capIn), field("Material", matIn)),
+      el("div", { class: "kc-row" }, el("b", {}, "Legend"), field("Color", legIn), field("Text", textIn), field("Placement", placeIn), field("Size", sizeIn), field("Glow", shineIn)),
+      el("div", { class: "kc-row" }, el("b", {}, "Case"), field("Color", caseIn)),
+      el("div", { class: "kc-row kc-foot" }, count,
+        el("button", { class: "btn small", onclick: () => reset([...KC.sel]) }, "Reset selected"),
+        el("button", { class: "btn small", onclick: () => { reset(Object.keys(keyColors())); toast("Individual keys match the rest again"); } }, "Reset all"))));
+  KC.view = new KeyboardView(kb, { maxUnit: 46, label: capLegend, isSel: cap => KC.sel.has(cap.name), changed: () => false,
+    color: cap => cap.led == null ? null : liveColor(cap.led, previewMs),
+    onClick: (cap, e) => { if (cap.name !== "KNOB") select([cap.name], e.shiftKey || e.ctrlKey); },
+    boxSelect: (caps, add) => select(caps.map(c => c.name).filter(n => n !== "KNOB"), add) });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && S.page === "device" && KC.sel.size) select([], false); });
+  sync();
+}
 /* Device page: the color pickers for the Custom colorway (shown only while it's selected). */
 function renderCustomColors() {
   const box = $("#dv-custom-colors");
   if (!box) return;
-  box.classList.toggle("hidden", CW.id !== CUSTOM_CW);
+  $("#dv-custom").classList.toggle("hidden", CW.id !== CUSTOM_CW);
+  $("#dv-cw-hint")?.classList.toggle("hidden", CW.id === CUSTOM_CW);
   if (CW.id !== CUSTOM_CW) return;
-  const c = customColors(), presets = presetColorways();
-  const save = next => { savePref("custom_colorway", next); applyColorway(CUSTOM_CW); };
-  const from = el("select", { onchange: e => { if (presets[e.target.value]) save(customFrom(presets[e.target.value])); } },
-    ...Object.entries(presets).map(([id, cw]) => el("option", { value: id, selected: id === c.base }, cw.name)));
-  const place = el("select", { onchange: e => save({ ...c, legends: e.target.value }) },
-    ...LEGEND_PLACES.map(([id, name]) => el("option", { value: id, selected: id === buildCustom(c).legends }, name)));
-  const shine = el("select", { onchange: e => save({ ...c, shine: e.target.value }) },
-    ...SHINE.map(([id, name, o]) => el("option", { value: id, selected: o === buildCustom(c).opaque_legends }, name)));
-  setKids(box,
-    el("div", { class: "setting" }, el("div", {}, "Shine-through legends", el("small", {}, "Which legends glow in the color of the lighting, like see-through keycap letters.")), shine),
-    el("div", { class: "setting" }, el("div", {}, "Legend placement", el("small", {}, "Where the letters are printed on your keycaps.")), place),
-    el("div", { class: "setting" }, el("div", {}, "Start from", el("small", {}, "Copies a preset's colors and which keys are modifiers / accents.")), from),
-    el("div", { class: "cw-pickers" }, ...CUSTOM_FIELDS.map(([k, label]) => {
-      const inp = el("input", { type: "color", value: solidHex(c[k]) || "#808080" });
-      inp.oninput = e => { c[k] = e.target.value; (S.state.ui ||= {}).custom_colorway = c; applyColorwayLive(); };
-      inp.onchange = e => save({ ...c, [k]: e.target.value });
-      return el("label", { class: "cw-picker" }, inp, el("span", {}, label));
-    })));
+  const presets = presetColorways();
+  // a new starting point: the preset's whole look (case, caps, legends), keeping the keys you changed yourself
+  const from = el("select", { onchange: e => {
+    if (!presets[e.target.value]) return;
+    savePref("custom_colorway", { base: e.target.value, keys: customColors().keys || {} });
+    applyColorway(CUSTOM_CW); KC.sync?.();
+  } }, ...Object.entries(presets).map(([id, cw]) => el("option", { value: id, selected: id === customColors().base }, cw.name)));
+  setKids(box, el("div", { class: "setting" }, el("div", {}, "Start from",
+    el("small", {}, "The preset your keyboard looks most like: its case, keycaps, legends and which keys are modifiers / accents. Then change any key below.")), from));
 }
 /* While a picker is being dragged: repaint without rebuilding the pickers (that would close the color dialog). */
 function applyColorwayLive() {
@@ -1577,6 +1720,7 @@ function applyColorwayLive() {
   document.body.classList.toggle("opaque-legends", !!cw.opaque_legends);
   document.body.classList.toggle("opaque-all", cw.opaque_legends === "all");
   ALL_VIEWS.forEach(v => { v.cache?.clear(); v.update(); });
+  renderCapTheme();  // its swatch shows the accent
 }
 /* Preferences are kept by the backend (studio_state.json): the window's address has a new port each launch,
    and browser storage is per address, so it would forget them. localStorage only migrates older choices. */
@@ -1608,9 +1752,14 @@ function initAppearance() {
   $$("#dv-appearance button").forEach(b => b.onclick = () => applyAppearance(b.dataset.mode));
   applyAppearance();
 }
+/* Device → Look, e.g. from the keycap menu when the board is drawn in the wrong colors */
+function gotoLook() {
+  showPage("device");
+  setTimeout(() => $("#dv-look")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+}
 /* Keycap picker under the board: one button showing the current colorway; it opens a list of all of them
    (stays compact however many presets a board has). */
-const cwSwatch = cw => el("span", { class: "cw-sw" }, ...["cap-top-b", "mod-top-b", "acc-top-b"].map(k => el("i", { style: `background:${cw.vars?.[k] || "#888"}` })));
+const cwSwatch = cw => el("span", { class: "cw-sw" }, ...["cap-top-b", "mod-top-b", "acc-top-b"].map((k, i) => el("i", { style: `background:${cw.swatch?.[i] || cw.vars?.[k] || "#888"}` })));
 function renderCapTheme() {
   const host = $("#cap-theme");
   if (!host) return;
@@ -1618,7 +1767,8 @@ function renderCapTheme() {
   const list = el("div", { class: "cw-list hidden", role: "listbox" },
     ...Object.entries(all).map(([id, cw]) => el("button", { class: "cw-item" + (id === CW.id ? " on" : ""), role: "option", "data-theme": id,
       onclick: () => { close(); applyColorway(id); } },
-      cwSwatch(cw), el("span", { class: "cw-text" }, el("b", {}, cw.name), el("small", {}, id === CUSTOM_CW ? "Your own colors: edit them on the Device page" : cw.description || "")))));
+      cwSwatch(cw), el("span", { class: "cw-text" }, el("b", {}, cw.name), el("small", {}, id === CUSTOM_CW ? "Your own colors, down to individual keys" : cw.description || "")))),
+    el("button", { class: "cw-edit", onclick: () => { close(); gotoLook(); } }, "Edit keycap colors\u2026"));
   const outside = e => { if (!host.contains(e.target)) close(); };
   const esc = e => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
   const listen = on => {
@@ -1772,7 +1922,7 @@ async function boot() {
   document.addEventListener("input", e => { if (e.target.type === "range") rangeFill(e.target); });
   initHelp();
   initVolumeDisplay();
-  initLighting(); initKeys(); initMacros(); initReactions(); initProfiles(); initDevice(); initMusic();
+  initLighting(); initKeys(); initMacros(); initReactions(); initProfiles(); initDevice(); initKeyColors(); initMusic();
   $$(".nav button").forEach(b => b.onclick = () => showPage(b.dataset.page));
   $$("[data-goto-fw]").forEach(b => b.onclick = () => { showPage("device"); setTimeout(() => $("#dv-fw")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50); });
   await refreshAll(true);

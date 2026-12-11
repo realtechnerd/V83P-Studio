@@ -303,14 +303,6 @@
         <div class="col">
           <div class="card" id="dv-info"></div>
           <div class="card" id="dv-fw"></div>
-          <div class="card">
-            <div class="card-head"><h2>Look</h2></div>
-            <div class="setting"><div>Keyboard colorway<small>Which version you have. Sets how your keyboard is drawn and the app's accent color.</small></div>
-              <select id="dv-colorway"></select></div>
-            <div class="cw-custom hidden" id="dv-custom-colors"></div>
-            <div class="setting" style="margin-top:12px"><div>Appearance<small>Dark, light, or follow Windows.</small></div>
-              <div class="seg appearance-seg" id="dv-appearance"><button data-mode="dark">Dark</button><button data-mode="light">Light</button><button data-mode="system">System</button></div></div>
-          </div>
           <div class="card hidden" id="dv-app">
             <div class="card-head"><h2>App</h2></div>
             <div class="setting"><div>Start with Windows<small>Opens in the tray at sign-in, so reactions and auto profiles always run.</small></div>
@@ -326,6 +318,15 @@
             <li><b>Firmware:</b> install, update or go back to the original from the Firmware card. Updates keep your settings.</li>
           </ul>
         </div>
+      </div>
+      <div class="card look-card" id="dv-look">
+        <div class="card-head"><h2>Look</h2></div>
+        <div class="setting"><div>Keyboard colorway<small>Which version you have. Sets how your keyboard is drawn and the app's accent color.</small></div>
+          <select id="dv-colorway"></select></div>
+        <p class="hint cw-hint hidden" id="dv-cw-hint">Some keys a different color, like a blue WASD? <button class="linkish" id="dv-cw-go-custom">Choose Custom</button>: it starts from this colorway, then you can color individual keys.</p>
+        <div class="cw-custom hidden" id="dv-custom"><div class="cw-custom-main" id="dv-custom-colors"></div><div class="kc-editor" id="dv-key-colors"></div></div>
+        <div class="setting" style="margin-top:12px"><div>Appearance<small>Dark, light, or follow Windows.</small></div>
+          <div class="seg appearance-seg" id="dv-appearance"><button data-mode="dark">Dark</button><button data-mode="light">Light</button><button data-mode="system">System</button></div></div>
       </div>
     </section>
   </main>

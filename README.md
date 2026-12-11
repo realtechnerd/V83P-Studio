@@ -27,7 +27,7 @@
   the knob does. These are stored on the keyboard, so they work wireless and on any computer.
 - **Profiles.** Save everything and switch with one click, from the tray, or automatically per app.
 - **Firmware wizard.** Install, update or restore firmware from the app: driver, backup, flash and check, step by step.
-- **Looks like your keyboard.** MK PRO V2 Matcha, MK PRO V2 Mint or H83 Pro keycaps (or your own custom colors), dark / light / system theme, and a **?** help on every page.
+- **Looks like your keyboard.** MK PRO V2 Matcha, MK PRO V2 Mint or H83 Pro keycaps (or your own custom look, down to individual keys: colors, translucent or pudding caps, legend text and placement), dark / light / system theme, and a **?** help on every page.
 
 | Lighting | Keys |
 |---|---|
@@ -53,8 +53,8 @@ in `%APPDATA%\V83P Studio`.
 ## Supported keyboards
 | | |
 |---|---|
-| **Supported** | **Inland MK PRO V2 75%**, **Matcha** and **Mint** colorways (QMK `inland/v83p`, USB ID `FFFE:001B`) |
-| **Also works** | Rebrands built on the same V83P board, e.g. the **Hinatsusike H83 Pro** (has its own colorway). Any other look can be set with **Custom** keycap colors |
+| **Supported** | **Inland MK PRO V2 75%** (**Matcha** and **Mint** colorways) and **Hinatsusike H83 Pro**. All are the same V83P board (QMK `inland/v83p`, USB ID `FFFE:001B`), and each has its own colorway |
+| **Should work** | Other rebrands built on the V83P board (USB ID `FFFE:001B`), not tested yet. Set their look with the **Custom** colorway, and [open an issue](../../issues) if yours works so it can be added |
 | **With the V83P Studio firmware** | Everything: per-key lighting, music mode, reactions, live preview of your real colors |
 | **With the original firmware** | Effects, brightness, speed, keymap, macros, knob, reactions and profiles. Per-key lighting and music mode are locked until you install the firmware |
 | **Not supported** | Any other keyboard, including other Inland models. For other brands, see [OpenRGB](https://openrgb.org) |
