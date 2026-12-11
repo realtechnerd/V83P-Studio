@@ -26,6 +26,15 @@ log = logging.getLogger(__name__)
 from ..boards import current as BOARD
 
 CUSTOM_COLOR_KEYS = ("case", "cap", "legend", "mod", "mod_legend", "acc", "acc_legend")
+_HEX = re.compile(r"#[0-9a-fA-F]{6}")
+KEY_PARTS = {  # what one key of the Custom colorway can set (Device → Look → Individual keys)
+    "cap": _HEX.fullmatch, "legend": _HEX.fullmatch,
+    "shine": lambda v: v in ("on", "off"),
+    "place": lambda v: v in ("corner", "center", "middle", "side"),
+    "size": lambda v: v in ("small", "large", "none"),
+    "material": lambda v: v in ("translucent", "pudding"),
+    "text": lambda v: 0 < len(v) <= 12 and v.isprintable(),  # replaces the printed legend
+}
 
 DONGLE = BOARD.dongle
 
@@ -302,6 +311,14 @@ class KeyboardService:
             if isinstance(custom, dict):  # Custom keycap colors: "#rrggbb" per part, plus the preset it started from
                 ui["custom_colorway"] = {k: v for k, v in custom.items() if isinstance(v, str) and (
                     k == "base" or (k == "legends" and v in ("corner", "center", "side")) or (k == "shine" and v in ("all", "mods", "none")) or (k in CUSTOM_COLOR_KEYS and re.fullmatch(r"#[0-9a-fA-F]{6}", v)))}
+                keys = custom.get("keys")
+                if isinstance(keys, dict):  # individual keys: {key name: {part: value}}, see KEY_PARTS
+                    ui["custom_colorway"]["keys"] = clean = {}
+                    for name, c in list(keys.items())[:200]:
+                        if isinstance(name, str) and re.fullmatch(r"[A-Z0-9_]{1,16}", name) and isinstance(c, dict):
+                            c = {k: v for k, v in c.items() if k in KEY_PARTS and isinstance(v, str) and KEY_PARTS[k](v)}
+                            if c:
+                                clean[name] = c
             self._save_state()
             return ui
 
