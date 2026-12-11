@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>V83P Studio: per-key RGB and music mode for the Inland MK PRO V2 and H83 Pro</title>
+<meta name="description" content="Free Windows app and QMK firmware for the Inland MK PRO V2 75% (Matcha, Mint) and Hinatsusike H83 Pro: per-key RGB, Spotify music mode, macros, remapping and profiles. 2.4G and Bluetooth keep working.">
+<link rel="canonical" href="https://realtechnerd.github.io/V83P-Studio/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="V83P Studio: per-key RGB and music mode for the Inland MK PRO V2">
+<meta property="og:description" content="Per-key lighting, a keyboard that dances to Spotify, macros and remapping for V83P keyboards. Free and open source.">
+<meta property="og:url" content="https://realtechnerd.github.io/V83P-Studio/">
+<meta property="og:image" content="https://realtechnerd.github.io/V83P-Studio/media/lighting.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b0c0b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='7' width='28' height='18' rx='4' fill='%230b0c0b' stroke='%23b6e35a' stroke-width='2'/%3E%3Cg fill='%23b6e35a'%3E%3Crect x='7' y='11' width='3' height='3' rx='.6'/%3E%3Crect x='12' y='11' width='3' height='3' rx='.6'/%3E%3Crect x='17' y='11' width='3' height='3' rx='.6'/%3E%3Crect x='22' y='11' width='3' height='3' rx='.6'/%3E%3Crect x='9' y='17' width='14' height='3' rx='.6'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0b0c0b;
+    --panel: #121412;
+    --panel-2: #171a17;
+    --line: #232723;
+    --text: #eef0ec;
+    --muted: #9aa197;
+    --faint: #6c7369;
+    --accent: #b6e35a;
+    --accent-ink: #12180a;
+    --sans: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.6 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  img { max-width: 100%; display: block; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+  /* nav */
+  nav { position: sticky; top: 0; z-index: 10; background: rgba(11,12,11,.85); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 600; }
+  .brand:hover { text-decoration: none; }
+  .brand span { color: var(--muted); font-weight: 400; }
+  nav .links { display: flex; gap: 22px; margin-left: auto; font-size: 14px; }
+  nav .links a { color: var(--muted); }
+  nav .links a:hover { color: var(--text); text-decoration: none; }
+
+  /* labels */
+  .eyebrow { font: 12px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin: 0 0 14px; }
+  h1, h2, h3 { letter-spacing: -.02em; line-height: 1.15; margin: 0; }
+  h1 { font-size: clamp(36px, 5.6vw, 60px); font-weight: 650; }
+  h2 { font-size: clamp(28px, 3.6vw, 38px); font-weight: 650; margin-bottom: 14px; }
+  h3 { font-size: 18px; font-weight: 600; margin-bottom: 6px; }
+  .lede { color: var(--muted); font-size: 19px; max-width: 640px; margin: 18px 0 0; }
+
+  /* buttons */
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 30px; }
+  .btn { display: inline-flex; align-items: center; gap: 10px; padding: 13px 22px; border-radius: 10px; font-weight: 600; font-size: 15px; border: 1px solid transparent; }
+  .btn:hover { text-decoration: none; }
+  .btn-primary { background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 40px -8px rgba(182,227,90,.55); }
+  .btn-primary:hover { filter: brightness(1.06); }
+  .btn-ghost { border-color: var(--line); color: var(--text); background: var(--panel); }
+  .btn-ghost:hover { border-color: #3a403a; }
+  .meta { font: 13px var(--mono); color: var(--faint); margin-top: 14px; }
+
+  /* hero */
+  header.hero { padding: 84px 0 40px; text-align: center; }
+  header.hero .lede, header.hero .actions { margin-left: auto; margin-right: auto; justify-content: center; }
+  .demo { margin: 48px auto 0; max-width: 960px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: #000; box-shadow: 0 30px 120px -30px rgba(182,227,90,.28); }
+  .demo-cap { font-size: 14px; color: var(--faint); margin-top: 14px; text-align: center; }
+
+  section { padding: 88px 0; border-top: 1px solid var(--line); }
+  .section-head { max-width: 680px; margin-bottom: 44px; }
+  .section-head p { color: var(--muted); margin: 0; }
+
+  /* features */
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .feature { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+  .feature p { color: var(--muted); margin: 0; font-size: 15px; }
+  .feature .k { font: 12px var(--mono); color: var(--faint); margin-bottom: 14px; display: block; }
+
+  /* screenshots */
+  .shots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 16px; }
+  figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  figure img { width: 100%; height: auto; border-bottom: 1px solid var(--line); }
+  figcaption { padding: 14px 18px; font-size: 14px; color: var(--muted); }
+  figcaption b { color: var(--text); font-weight: 600; }
+
+  /* keyboards */
+  .boards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .board { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+  .board .tag { display: inline-block; font: 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; padding: 6px 8px; border-radius: 6px; margin-bottom: 14px; }
+  .tag.yes { background: rgba(182,227,90,.14); color: var(--accent); }
+  .tag.maybe { background: rgba(255,200,90,.12); color: #f0c45a; }
+  .board p { color: var(--muted); margin: 0; font-size: 15px; }
+  .swatches { display: flex; gap: 6px; margin-top: 16px; }
+  .swatches i { width: 22px; height: 22px; border-radius: 6px; border: 1px solid rgba(255,255,255,.12); }
+  .compare { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .compare div { background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; font-size: 15px; color: var(--muted); }
+  .compare b { color: var(--text); display: block; margin-bottom: 6px; }
+  .note { color: var(--faint); font-size: 14px; margin-top: 18px; }
+
+  /* steps */
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; counter-reset: step; }
+  .step { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+  .step::before { counter-increment: step; content: "0" counter(step); font: 12px var(--mono); color: var(--accent); display: block; margin-bottom: 14px; }
+  .step p { color: var(--muted); margin: 0; font-size: 15px; }
+  kbd { font: 12px var(--mono); background: var(--panel-2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; color: var(--text); }
+
+  /* faq */
+  .faq { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 40px; }
+  details { border-bottom: 1px solid var(--line); padding: 16px 0; }
+  summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; color: var(--faint); font-weight: 400; }
+  details[open] summary::after { content: "–"; }
+  details p { color: var(--muted); margin: 10px 0 0; font-size: 15px; }
+  code { font: 13px var(--mono); background: var(--panel-2); padding: 1px 5px; border-radius: 4px; }
+
+  /* cta + footer */
+  .cta { text-align: center; }
+  .cta .actions { justify-content: center; }
+  footer { border-top: 1px solid var(--line); padding: 36px 0 48px; color: var(--faint); font-size: 14px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; }
+  footer a { color: var(--muted); }
+
+  @media (max-width: 900px) {
+    .features, .boards { grid-template-columns: 1fr 1fr; }
+    .steps { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 640px) {
+    nav .links a:not(.gh) { display: none; }
+    header.hero { padding-top: 56px; }
+    section { padding: 64px 0; }
+    .features, .boards, .shots, .compare, .steps, .faq { grid-template-columns: 1fr; }
+    .lede { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="7" width="28" height="18" rx="4" fill="none" stroke="#b6e35a" stroke-width="2"/><g fill="#b6e35a"><rect x="7" y="11" width="3" height="3" rx=".6"/><rect x="12" y="11" width="3" height="3" rx=".6"/><rect x="17" y="11" width="3" height="3" rx=".6"/><rect x="22" y="11" width="3" height="3" rx=".6"/><rect x="9" y="17" width="14" height="3" rx=".6"/></g></svg>
+      V83P <span>Studio</span>
+    </a>
+    <div class="links">
+      <a href="#features">Features</a>
+      <a href="#keyboards">Keyboards</a>
+      <a href="#firmware">Firmware</a>
+      <a href="#faq">FAQ</a>
+      <a class="gh" href="https://github.com/realtechnerd/V83P-Studio">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <p class="eyebrow">For V83P keyboards</p>
+    <h1>Your keyboard,<br>just with a few more features.</h1>
+    <p class="lede">Per-key RGB, a music mode that dances to Spotify, macros and remapping for V83P keyboards. A free Windows app plus custom firmware that keeps 2.4G and Bluetooth working.</p>
+    <div class="actions">
+      <a class="btn btn-primary js-download" href="https://github.com/realtechnerd/V83P-Studio/releases">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>
+        <span class="js-download-label">Download for Windows</span>
+      </a>
+      <a class="btn btn-ghost" href="https://github.com/realtechnerd/V83P-Studio">View on GitHub</a>
+    </div>
+    <p class="meta">Free &amp; open source · Windows 10 / 11 · <span class="js-version">preview release</span></p>
+
+    <div class="demo">
+      <img src="media/music-mode.gif" alt="An Inland MK PRO V2 keyboard lighting up in time with a song in music mode" width="960" height="600">
+    </div>
+    <p class="demo-cap">Music mode: the keys follow the song playing in Spotify.</p>
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">What it does</p>
+      <h2>Everything the stock software can't.</h2>
+      <p>Saved settings live on the keyboard, so they keep working wireless and on any computer.</p>
+    </div>
+
+    <div class="features">
+      <div class="feature"><span class="k">01 · Lighting</span><h3>Per-key colors</h3><p>Click keys, drag a box, or pick WASD, arrows or the F-row. Make each key a static color, part of the animation, or off.</p></div>
+      <div class="feature"><span class="k">02 · Music</span><h3>Music mode</h3><p>Ten styles (spectrum, beat ripple, fireworks, waterfall…), with palettes that can follow the album art. Works with any sound on your PC too.</p></div>
+      <div class="feature"><span class="k">03 · Knob</span><h3>Volume display</h3><p>Turn the knob and the whole keyboard becomes a volume meter for a moment, then fades back to your lighting.</p></div>
+      <div class="feature"><span class="k">04 · Keys</span><h3>Remaps &amp; macros</h3><p>Remap all 4 layers, record or build macros (text, shortcuts, delays) and choose what the knob does.</p></div>
+      <div class="feature"><span class="k">05 · Reactions</span><h3>Lighting that reacts</h3><p>A loading animation while an app starts, or a scene while a game is focused.</p></div>
+      <div class="feature"><span class="k">06 · Profiles</span><h3>One-click profiles</h3><p>Save everything and switch from the tray, or automatically per app.</p></div>
+    </div>
+
+    <div class="shots">
+      <figure><img src="media/lighting.jpg" alt="Lighting page with selected keys in green" loading="lazy" width="1600" height="1000"><figcaption><b>Lighting.</b> Select keys, pick what they do.</figcaption></figure>
+      <figure><img src="media/keys.jpg" alt="Keys page for remapping" loading="lazy" width="1600" height="1000"><figcaption><b>Keys.</b> Remap any key on any layer.</figcaption></figure>
+      <figure><img src="media/macros.jpg" alt="Macros page" loading="lazy" width="1600" height="1000"><figcaption><b>Macros.</b> Record them, or build them step by step.</figcaption></figure>
+      <figure><img src="media/reactions.jpg" alt="Reactions page" loading="lazy" width="1600" height="1000"><figcaption><b>Reactions.</b> Lighting that follows your apps and games.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="keyboards">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Supported keyboards</p>
+      <h2>Built for the V83P board.</h2>
+      <p>All of these are the same board inside (QMK <code>inland/v83p</code>, USB ID <code>FFFE:001B</code>). The app shows your keyboard in its own colorway.</p>
+    </div>
+
+    <div class="boards">
+      <div class="board">
+        <span class="tag yes">Supported</span>
+        <h3>Inland MK PRO V2 75% Matcha</h3>
+        <p>The one the firmware was developed and tested on.</p>
+        <div class="swatches" aria-hidden="true"><i style="background:#f6f7f5"></i><i style="background:#2b2c30"></i><i style="background:#b0dc45"></i></div>
+      </div>
+      <div class="board">
+        <span class="tag yes">Supported</span>
+        <h3>Inland MK PRO V2 75% Mint</h3>
+        <p>Same board, mint colorway. Reports from Mint owners are very welcome.</p>
+        <div class="swatches" aria-hidden="true"><i style="background:#f7f8f8"></i><i style="background:#93e2e5"></i></div>
+      </div>
+      <div class="board">
+        <span class="tag yes">Supported</span>
+        <h3>Hinatsusike H83 Pro</h3>
+        <p>A rebrand of the same board: white keys, black modifiers, red accents.</p>
+        <div class="swatches" aria-hidden="true"><i style="background:#f7f7f7"></i><i style="background:#2b2c30"></i><i style="background:#e2574a"></i></div>
+      </div>
+    </div>
+
+    <div class="compare">
+      <div><b>With the V83P Studio firmware</b>Everything: per-key lighting, music mode, reactions and a live preview of your real colors.</div>
+      <div><b>With the original firmware</b>Effects, brightness, speed, keymap, macros, knob, reactions and profiles. Per-key lighting and music mode need the firmware.</div>
+    </div>
+    <p class="note">Other rebrands with USB ID <code>FFFE:001B</code> should work too (<a href="#check-keyboard">how to check</a>): use the Custom colorway and <a href="https://github.com/realtechnerd/V83P-Studio/issues">open an issue</a> if yours does. Other Inland models are a different board and aren't supported.</p>
+  </div>
+</section>
+
+<section id="firmware">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Is flashing safe?</p>
+      <h2>Your original firmware is backed up first.</h2>
+      <p>The firmware wizard is built into the app. It saves your keyboard's original firmware to your PC before changing anything, and you can put it back at any time. The flash mode is built into the chip and can't be overwritten, so a failed flash can always be retried.</p>
+    </div>
+    <div class="steps">
+      <div class="step"><h3>Back up</h3><p>The wizard saves the original firmware as <code>original_&lt;date&gt;.bin</code>.</p></div>
+      <div class="step"><h3>Driver</h3><p>Windows asks once for permission to install the flash driver.</p></div>
+      <div class="step"><h3>Flash</h3><p>Unplug the cable, hold <kbd>Esc</kbd> and plug it back in. The app tells you when.</p></div>
+      <div class="step"><h3>Check</h3><p>The app confirms the new firmware is running. Later updates keep your settings.</p></div>
+    </div>
+    <p class="note">Preview release: the firmware has been tested on one Matcha unit so far. Want to go back? Device → Firmware → <b>Restore a backup…</b></p>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">FAQ</p>
+      <h2>Good questions.</h2>
+    </div>
+    <div class="faq">
+      <div>
+        <details id="check-keyboard"><summary>Does my keyboard work?</summary><p>V83P keyboards are sold under different names, so check the USB ID instead of the name. Plug the keyboard in with the cable, open <b>Device Manager</b>, find it under <b>Keyboards</b> (or <b>Human Interface Devices</b>), then open <b>Properties → Details → Hardware Ids</b>. If you see <code>VID_FFFE&amp;PID_001B</code>, it's a V83P board and the app should work with it. If yours isn't one of the keyboards listed above, use the Custom colorway and <a href="https://github.com/realtechnerd/V83P-Studio/issues">open an issue</a> to say it works, so it can be added.</p></details>
+        <details><summary>Windows says "Windows protected your PC".</summary><p>The installer isn't code-signed yet. Click <b>More info → Run anyway</b>. The source and the build workflow are on GitHub if you'd rather check or build it yourself.</p></details>
+        <details><summary>Can this brick my keyboard?</summary><p>The flash mode lives in the keyboard's chip and can't be overwritten, so a failed flash can always be retried: hold <kbd>Esc</kbd> while plugging in, then run the wizard again.</p></details>
+        <details><summary>Does wireless still work?</summary><p>Yes. 2.4G and Bluetooth keep working with the custom firmware, and everything you save to the keyboard works wireless. Changing settings and the live features (music mode, reactions) need the cable.</p></details>
+        <details><summary>Does it log my keystrokes or send anything online?</summary><p>No. The app talks only to your keyboard and runs a local service on <code>127.0.0.1</code>, protected by a random token. Nothing is uploaded. The code is <a href="https://github.com/realtechnerd/V83P-Studio">open source</a>, so you can check.</p></details>
+      </div>
+      <div>
+        <details><summary>Does lighting work without the app running?</summary><p>Yes, once you click <b>Save to keyboard</b>. Only music mode, reactions and automatic profiles need the app, which can sit in the tray and start with Windows.</p></details>
+        <details><summary>Does music mode work with Spotify on my phone?</summary><p>It follows the Spotify desktop app on the same PC. Turn off "Only when Spotify is playing" to react to any sound instead.</p></details>
+        <details><summary>Can I use it with VIA open?</summary><p>Close VIA while V83P Studio is running: both talk to the keyboard over the same channel.</p></details>
+        <details><summary>Mac or Linux?</summary><p>Windows only for now.</p></details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="cta">
+  <div class="wrap">
+    <h2>Give your keyboard a better app.</h2>
+    <p class="lede" style="margin-left:auto;margin-right:auto">Free, open source, and everything is in the installer: no Python, QMK or other tools needed.</p>
+    <div class="actions">
+      <a class="btn btn-primary js-download" href="https://github.com/realtechnerd/V83P-Studio/releases">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>
+        <span class="js-download-label">Download for Windows</span>
+      </a>
+      <a class="btn btn-ghost" href="https://github.com/realtechnerd/V83P-Studio/issues/new/choose">Report a bug</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>V83P Studio · GPL-3.0 · firmware GPL-2.0, like QMK</span>
+    <span>Not affiliated with Inland, Micro Center or Hinatsusike.</span>
+    <span><a href="https://github.com/realtechnerd/V83P-Studio">GitHub</a> · <a href="https://github.com/realtechnerd/V83P-Studio/releases">Releases</a> · <a href="https://github.com/realtechnerd/V83P-Studio#readme">Docs</a></span>
+  </div>
+</footer>
+
+<script>
+  // Open a FAQ entry when a link points at it.
+  function openFromHash() {
+    const el = location.hash && document.querySelector(location.hash);
+    if (el && el.tagName === "DETAILS") el.open = true;
+  }
+  addEventListener("hashchange", openFromHash);
+  openFromHash();
+
+  // Point the download buttons at the newest installer (releases are pre-releases, so /releases/latest won't work).
+  // Falls back to the Releases page if the API is unreachable or rate-limited.
+  fetch("https://api.github.com/repos/realtechnerd/V83P-Studio/releases?per_page=10")
+    .then(r => r.ok ? r.json() : Promise.reject())
+    .then(releases => {
+      for (const rel of releases) {
+        if (rel.draft) continue;
+        const asset = (rel.assets || []).find(a => /Setup.*\.exe$/i.test(a.name));
+        if (!asset) continue;
+        const v = rel.tag_name.replace(/^v/, "");
+        document.querySelectorAll(".js-download").forEach(a => a.href = asset.browser_download_url);
+        document.querySelectorAll(".js-download-label").forEach(s => s.textContent = "Download v" + v);
+        document.querySelectorAll(".js-version").forEach(s => s.textContent = "v" + v + (rel.prerelease ? " preview" : ""));
+        return;
+      }
+    })
+    .catch(() => {});
+</script>
+</body>
+</html>
